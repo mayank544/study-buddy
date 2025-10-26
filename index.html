@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>StudyBuddy — Focused Study App</title>
+  <style>
+    :root{
+      --bg:#0f1724;--card:#0b1220;--muted:#9aa5b1;--accent:#7dd3fc;--glass: rgba(255,255,255,0.03);
+      --radius:14px; --gap:14px; font-family: Inter, system-ui, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0; color: #e6eef6;}
+    .card {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(59, 130, 246, 0.15));
+  backdrop-filter: blur(10px); /* thoda glass effect */
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  color: #e6eef6; /* ensure text readable */
+}
+.card:hover {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(59, 130, 246, 0.25));
+  transform: translateY(-3px);
+  transition: all 0.3s ease;
+}
+input, textarea, select, button {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #e6eef6;
+}
+
+    .wrap{max-width:1100px;margin:24px auto;padding:18px;display:grid;grid-template-columns:1fr 340px;gap:18px}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:20px}
+    .main{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 30px rgba(2,6,23,.6)}
+    .sidebar{background:var(--card);padding:16px;border-radius:12px;height:fit-content}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit;padding:8px 10px;border-radius:10px;cursor:pointer}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,textarea,select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    textarea{min-height:90px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:12px}
+    .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02)}
+    .muted{color:var(--muted);font-size:13px}
+    .flash{display:flex;flex-direction:column;gap:8px}
+    .flash-card{min-height:120px;display:flex;align-items:center;justify-content:center;border-radius:10px;padding:12px;text-align:center}
+    .hidden{display:none}
+    footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
+    .topbar{display:flex;gap:10px;align-items:center}
+    .progress{height:10px;background:rgba(255,255,255,0.03);border-radius:10px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0}
+    @media(max-width:900px){.wrap{grid-template-columns:1fr; padding:12px}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+    <canvas id="bgCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1;"></canvas>
+
+  <div class="wrap">
+    <header>
+      <div class="topbar">
+        <h1>StudyBuddy</h1>
+        <div class="muted">Mobile & PC friendly • Works offline</div>
+      </div>
+      <div class="controls">
+        <button id="exportBtn">Export</button>
+        <button id="importBtn">Import</button>
+        <input id="fileInput" type="file" accept=".json" class="hidden">
+        <button id="clearAll">Clear All</button>
+      </div>
+    </header>
+
+    <section class="main">
+      <div class="card">
+        <label>Study Session (Pomodoro)</label>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="number" id="workMins" min="1" value="25" style="width:90px"> <span class="muted">mins work</span>
+          <input type="number" id="breakMins" min="1" value="5" style="width:90px"> <span class="muted">mins break</span>
+          <button id="startTimer">Start</button>
+          <button id="stopTimer">Stop</button>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div id="timerDisplay" style="font-size:28px">25:00</div>
+            <div class="muted" id="timerMode">Mode: Ready</div>
+          </div>
+          <div style="width:40%">
+            <label>Session Progress</label>
+            <div class="progress"><i id="progBar"></i></div>
+            <div class="muted" id="sessionCount">Completed: 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="grid2">
+        <div class="card">
+          <label>Notes</label>
+          <input id="noteTitle" placeholder="Title">
+          <textarea id="noteBody" placeholder="Type your note..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="addNote">Add/Update Note</button>
+            <button id="clearNoteForm">Clear</button>
+          </div>
+          <div class="list" id="notesList"></div>
+        </div>
+
+        <div class="card">
+          <label>To‑Do / Tasks</label>
+          <input id="taskText" placeholder="New task">
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="addTask">Add Task</button>
+            <button id="clearTasks">Clear Done</button>
+          </div>
+          <div class="list" id="tasksList"></div>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card flash">
+        <label>Flashcards</label>
+        <div style="display:flex;gap:8px">
+          <input id="fcFront" placeholder="Front (question)">
+          <input id="fcBack" placeholder="Back (answer)">
+          <button id="addFlash">Add</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <button id="studyFlash">Study</button>
+          <button id="shuffleFlash">Shuffle</button>
+          <div class="muted">Remaining: <span id="fcRemain">0</span></div>
+        </div>
+        <div id="flashArea" style="margin-top:12px"></div>
+      </div>
+
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <label>Today Summary</label>
+        <div class="muted">Notes: <span id="statNotes">0</span></div>
+        <div class="muted">Tasks: <span id="statTasks">0</span></div>
+        <div class="muted">Flashcards: <span id="statFlash">0</span></div>
+        <div style="height:12px"></div>
+        <label>Settings</label>
+        <div style="display:flex;gap:8px;flex-direction:column">
+          <label><input type="checkbox" id="autoplaySound"> Sound on timer end</label>
+          <label><input type="checkbox" id="darkMode"> Dark mode (device)</label>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <label>Quick Notes</label>
+        <textarea id="quickNote" placeholder="Write quick note and press Save"></textarea>
+        <button id="saveQuick">Save</button>
+      </div>
+    </aside>
+
+    <footer>Saved automatically in your browser (localStorage). Use Export/Import to move between devices.</footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let gradientOffset = 0;
+
+function drawGradient() {
+  gradientOffset += 0.5; // speed of movement
+  const grad = ctx.createLinearGradient(0, gradientOffset, canvas.width, canvas.height + gradientOffset);
+  grad.addColorStop(0, '#0f1724');
+  grad.addColorStop(0.5, '#1e3a8a');
+  grad.addColorStop(1, '#0f1724');
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  requestAnimationFrame(drawGradient);
+}
+
+drawGradient();
+
+    // --- Storage helpers ---
+    const DB_KEY = 'studybuddy_v1';
+    const defaultState = {notes:[],tasks:[],flash:[],sessions:0,settings:{sound:true}};
+    function load(){
+      try{const raw=localStorage.getItem(DB_KEY);return raw?JSON.parse(raw):structuredClone(defaultState)}catch(e){return structuredClone(defaultState)}
+    }
+    function save(state){localStorage.setItem(DB_KEY,JSON.stringify(state));renderAll();}
+    let state = load();
+
+    // --- Utils ---
+    const $ = id => document.getElementById(id);
+    function id(){return Math.random().toString(36).slice(2,9)}
+
+    // --- Notes ---
+    let editNoteId = null;
+    $('addNote').addEventListener('click',()=>{
+      const t=$('noteTitle').value.trim(), b=$('noteBody').value.trim();
+      if(!t && !b) return alert('Add title or body');
+      if(editNoteId){
+        const n=state.notes.find(x=>x.id===editNoteId);n.title=t;n.body=b;n.updated=Date.now();
+      } else {
+        state.notes.unshift({id:id(),title:t,body:b,created:Date.now(),updated:Date.now()});
+      }
+      editNoteId=null; $('noteTitle').value=''; $('noteBody').value=''; save(state);
+    });
+    $('clearNoteForm').addEventListener('click',()=>{editNoteId=null;$('noteTitle').value='';$('noteBody').value='';});
+
+    function renderNotes(){
+      const out=$('notesList');out.innerHTML='';state.notes.forEach(n=>{
+        const div=document.createElement('div');div.className='item';
+        div.innerHTML=`<div style="flex:1"><strong>${escapeHtml(n.title||'Untitled')}</strong><div class='muted' style='font-size:12px'>${escapeHtml(n.body.slice(0,120))}${n.body.length>120?'...':''}</div></div>
+          <div style='display:flex;flex-direction:column;gap:6px;margin-left:8px'>
+            <button data-id='${n.id}' class='editBtn'>Edit</button>
+            <button data-id='${n.id}' class='delBtn'>Delete</button>
+          </div>`;
+        out.appendChild(div);
+      });
+      out.querySelectorAll('.editBtn').forEach(b=>b.onclick=()=>{
+        const nid=b.dataset.id; const found=state.notes.find(x=>x.id===nid); if(found){editNoteId=nid;$('noteTitle').value=found.title;$('noteBody').value=found.body}
+      });
+      out.querySelectorAll('.delBtn').forEach(b=>b.onclick=()=>{if(confirm('Delete note?')){state.notes=state.notes.filter(x=>x.id!==b.dataset.id);save(state);}});
+    }
+
+    // --- Tasks ---
+    $('addTask').addEventListener('click',()=>{const text=$('taskText').value.trim();if(!text) return; state.tasks.unshift({id:id(),text,done:false});$('taskText').value='';save(state);});
+    $('clearTasks').addEventListener('click',()=>{state.tasks=state.tasks.filter(t=>!t.done);save(state);});
+    function renderTasks(){const out=$('tasksList');out.innerHTML='';state.tasks.forEach(t=>{const div=document.createElement('div');div.className='item';div.innerHTML=`<label style='flex:1'><input type='checkbox' ${t.done?'checked':''} data-id='${t.id}'> ${escapeHtml(t.text)}</label><div style='display:flex;flex-direction:column;gap:6px;margin-left:8px'><button data-id='${t.id}' class='delTask'>Del</button></div>`;out.appendChild(div);});
+      out.querySelectorAll("input[type='checkbox']").forEach(cb=>cb.onchange=()=>{const idd=cb.dataset.id;const task=state.tasks.find(x=>x.id===idd);if(task)task.done=cb.checked;save(state);});
+      out.querySelectorAll('.delTask').forEach(b=>b.onclick=()=>{state.tasks=state.tasks.filter(x=>x.id!==b.dataset.id);save(state);});
+    }
+
+    // --- Flashcards ---
+    $('addFlash').addEventListener('click',()=>{const f=$('fcFront').value.trim(),ba=$('fcBack').value.trim();if(!f||!ba)return alert('Enter front and back');state.flash.unshift({id:id(),front:f,back:ba});$('fcFront').value='';$('fcBack').value='';save(state);});
+    $('shuffleFlash').addEventListener('click',()=>{state.flash = shuffleArray(state.flash);save(state);});
+    function renderFlash(){ $('fcRemain').textContent = state.flash.length; }
+
+    // --- Flash study UI ---
+    let flashIndex=0; let showingBack=false;
+    $('studyFlash').addEventListener('click',()=>{
+      if(!state.flash.length) return alert('No flashcards'); flashIndex=0; showingBack=false; showFlashCard();
+    });
+    function showFlashCard(){const area=$('flashArea'); area.innerHTML='';if(flashIndex>=state.flash.length){area.innerHTML='<div class="muted">All done</div>'; return;} const fc=state.flash[flashIndex]; const card=document.createElement('div');card.className='flash-card card'; card.innerHTML=`<div><div style='font-weight:600'>${escapeHtml(showingBack?fc.back:fc.front)}</div><div class='muted' style='margin-top:8px'>Tap to flip • <button id='nextFc'>Next</button> <button id='delFc'>Delete</button></div></div>`; area.appendChild(card);
+      card.onclick=()=>{showingBack=!showingBack; showFlashCard();};
+      setTimeout(()=>{const next=document.getElementById('nextFc'); if(next) next.onclick=()=>{flashIndex++; showingBack=false; showFlashCard();}; const del=document.getElementById('delFc'); if(del) del.onclick=()=>{ if(confirm('Delete this flashcard?')){ state.flash = state.flash.filter(x=>x.id!==fc.id); save(state); showFlashCard(); } }
+      },10);
+    }
+
+    // --- Timer (Pomodoro) ---
+    let timer=null; let mode='ready'; let remaining=0; let total=0; function updateTimerDisplay(){const mm=Math.floor(remaining/60).toString().padStart(2,'0'); const ss=(remaining%60).toString().padStart(2,'0'); $('timerDisplay').textContent=`${mm}:${ss}`; const pct = total? Math.round((1-remaining/total)*100) : 0; $('progBar').style.width = pct + '%'; }
+    function startPom(){clearInterval(timer); const work = Math.max(1,parseInt($('workMins').value||25)); const br = Math.max(1,parseInt($('breakMins').value||5)); mode='work'; remaining = work*60; total = remaining; $('timerMode').textContent='Mode: Work'; updateTimerDisplay(); timer=setInterval(()=>{remaining--; if(remaining<=0){clearInterval(timer); beepIf(); if(mode==='work'){state.sessions = (state.sessions||0)+1; save(state); mode='break'; remaining = br*60; total = remaining; $('timerMode').textContent='Mode: Break'; updateTimerDisplay(); startPom(); } else { $('timerMode').textContent='Mode: Ready'; remaining=0; updateTimerDisplay(); } } else updateTimerDisplay();},1000);} 
+    function stopPom(){clearInterval(timer); timer=null; mode='ready'; $('timerMode').textContent='Mode: Stopped';}
+    $('startTimer').addEventListener('click',()=>startPom());
+    $('stopTimer').addEventListener('click',()=>stopPom());
+
+    function beepIf(){ if(state.settings.sound) { try{ const a=new Audio(); a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='; a.play().catch(()=>{}); }catch(e){} } }
+
+    // --- Settings & quick note ---
+    $('saveQuick').addEventListener('click',()=>{const q=$('quickNote').value.trim(); if(!q) return; state.notes.unshift({id:id(),title:'Quick note',body:q,created:Date.now(),updated:Date.now()}); $('quickNote').value=''; save(state);});
+    $('autoplaySound').addEventListener('change',()=>{state.settings.sound=$('autoplaySound').checked; save(state);});
+    $('darkMode').addEventListener('change',()=>{if($('darkMode').checked){document.documentElement.style.setProperty('--bg','#071021');} else {document.documentElement.style.removeProperty('--bg');} });
+
+    // --- Export / Import ---
+    $('exportBtn').addEventListener('click',()=>{const data=JSON.stringify(state, null, 2); const blob=new Blob([data],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='studybuddy_export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); });
+    $('importBtn').addEventListener('click',()=>{$('fileInput').click();});
+    $('fileInput').addEventListener('change',(e)=>{const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=function(){ try{ const parsed=JSON.parse(r.result); state=Object.assign({},structuredClone(defaultState),parsed); save(state); alert('Imported'); }catch(err){alert('Invalid file');} }; r.readAsText(f);});
+
+    // --- Clear All ---
+    $('clearAll').addEventListener('click',()=>{if(confirm('Clear everything? This will delete notes, tasks, flashcards and sessions.')){state=structuredClone(defaultState); save(state);}});
+
+    // --- Render summary ---
+    function renderStats(){ $('statNotes').textContent = state.notes.length; $('statTasks').textContent = state.tasks.length; $('statFlash').textContent = state.flash.length; $('sessionCount').textContent = 'Completed: ' + (state.sessions||0); }
+    function renderAll(){ renderNotes(); renderTasks(); renderFlash(); renderStats(); }
+
+    // --- Helpers ---
+    function escapeHtml(s){return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+    function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    // initialize
+    document.addEventListener('DOMContentLoaded',()=>{ $('autoplaySound').checked = state.settings.sound !== false; renderAll(); updateTimerDisplay(); });
+
+  </script>
+</body>
+</html>
